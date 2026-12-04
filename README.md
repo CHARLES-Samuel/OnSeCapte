@@ -62,7 +62,11 @@ L'interface est organisée en quatre **onglets** : **Événements**, **Planning*
   - **Actions rapides :** Possibilité de répondre directement (*Je participe* / *Je ne sais pas* / *Pas dispo*) et d'accéder aux actions de modification/suppression depuis les cartes et lignes.
   - **Création & Détails complets :** Gestion avec modales, filtres par catégorie (`CategoryDropdown`) et par statut (*Tous*, *En recherche*, *À venir*, *Passés*). Lieu (avec lien Google Maps) et lien externe (réservation, menu...) intégrés.
 
-#### Onglet Planning & Visualisation des Événements (`GroupPlanningTab`)
+#### Onglet Planning & Visualisation des Événements (`GroupPlanningTab`, `GroupPlanningCalendarGrid`, `GroupPlanningWeekButton`)
+- **Remplissage Rapide par Semaine & par Jour de Semaine (`planningBulkUtils` & `GroupPlanningWeekButton`) :**
+  - **Sélection d'une semaine complète en un clic :** Chaque ligne du calendrier dispose désormais d'un bouton dédié affichant le numéro de semaine ISO (`S40`, `S41`, etc.) à gauche de la ligne. Un clic bascule instantanément les 3 créneaux (*Matin*, *Après-midi*, *Soirée*) de tous les jours modifiables de cette semaine selon le cycle *Dispo* ➔ *À confirmer* ➔ *Indispo* (avec mise à niveau automatique en *Dispo* si la semaine était partiellement remplie).
+  - **Sélection par colonne de jour de semaine (`Lun`–`Dim`) unifiée :** Cliquer sur l'en-tête d'un jour (ex: *Mar*) applique la même bascule intelligente à toutes les occurrences futures de ce jour dans le mois.
+  - **Protection des jours passés & Retour visuel immédiat :** Les jours déjà passés ne sont jamais altérés lors d'une sélection en masse, les semaines entièrement passées sont désactivées, et les boutons reflètent en temps réel l'état consolidé de la semaine ou de la colonne (vert, ambre ou neutre), accessibles au clavier et optimisés dès 320 px de largeur.
 - **Visualisation Immédiate des Sorties dans le Calendrier (`CalendarEventChip` & `calendarEventUtils`) :**
   - **Affichage sur chaque date concernée :** Un événement à date unique apparaît sur son jour. Un événement à $N$ dates (jours arbitraires ponctuels, récurrents ou plage) apparaît exactement sur chacun de ses $N$ jours.
   - **Pastilles Intelligentes & Signaux Visuels Clairs :**
