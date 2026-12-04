@@ -37,7 +37,7 @@ export const GroupPlanningHeader: React.FC<GroupPlanningHeaderProps> = ({
             Planning du groupe
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Clique sur un jour pour changer ta dispo. Les sorties prévues s'affichent directement.
+            Clique sur un jour, un jour de semaine (Lun–Dim) ou une semaine pour changer tes dispos rapidement.
           </p>
         </div>
 

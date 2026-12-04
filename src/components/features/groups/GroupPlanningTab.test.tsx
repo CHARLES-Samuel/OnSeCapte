@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { GroupPlanningTab } from './GroupPlanningTab';
 import type { Event } from '../../../models/Event';
@@ -160,5 +160,170 @@ describe('GroupPlanningTab - Event Visualization', () => {
 
     // Les événements sont maintenant masqués
     expect(screen.queryByText('Cinéma Batman')).not.toBeInTheDocument();
+  });
+});
+
+describe('GroupPlanningTab - Bulk Week & Weekday Selection', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-01T12:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('fills an entire week at once when clicking its week button and cycles Dispo -> À confirmer -> Indispo', async () => {
+    const onUpdatePlanning = vi.fn().mockResolvedValue(true);
+
+    render(
+      <BrowserRouter>
+        <GroupPlanningTab
+          groupId="grp-test"
+          currentUserId="user-me"
+          plannings={[]}
+          onUpdatePlanning={onUpdatePlanning}
+          events={[]}
+          totalMembers={3}
+        />
+      </BrowserRouter>
+    );
+
+    const week41Btn = screen.getByTestId('planning-week-41');
+    expect(week41Btn).toHaveTextContent('S41');
+
+    // 1er clic : toute la semaine 41 (5 au 11 oct.) passe en 'available'
+    fireEvent.click(week41Btn);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(onUpdatePlanning).toHaveBeenCalledTimes(1);
+    const firstPayload = onUpdatePlanning.mock.calls[0][1];
+    const week41Dates = [
+      '2026-10-05',
+      '2026-10-06',
+      '2026-10-07',
+      '2026-10-08',
+      '2026-10-09',
+      '2026-10-10',
+      '2026-10-11',
+    ];
+    week41Dates.forEach((d) => {
+      expect(firstPayload[d]).toEqual({
+        morning: 'available',
+        afternoon: 'available',
+        evening: 'available',
+      });
+    });
+    expect(firstPayload['2026-10-04']).toBeUndefined();
+    expect(firstPayload['2026-10-12']).toBeUndefined();
+
+    // 2ème clic : passe toute la semaine en 'maybe'
+    fireEvent.click(week41Btn);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    const secondPayload = onUpdatePlanning.mock.calls[1][1];
+    week41Dates.forEach((d) => {
+      expect(secondPayload[d]).toEqual({
+        morning: 'maybe',
+        afternoon: 'maybe',
+        evening: 'maybe',
+      });
+    });
+
+    // 3ème clic : passe toute la semaine en 'unavailable'
+    fireEvent.click(week41Btn);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    const thirdPayload = onUpdatePlanning.mock.calls[2][1];
+    week41Dates.forEach((d) => {
+      expect(thirdPayload[d]).toEqual({
+        morning: 'unavailable',
+        afternoon: 'unavailable',
+        evening: 'unavailable',
+      });
+    });
+  });
+
+  it('disables completely past weeks and only updates today/future days for a partially past week', async () => {
+    vi.setSystemTime(new Date('2026-10-08T12:00:00Z'));
+    const onUpdatePlanning = vi.fn().mockResolvedValue(true);
+
+    render(
+      <BrowserRouter>
+        <GroupPlanningTab
+          groupId="grp-test"
+          currentUserId="user-me"
+          plannings={[]}
+          onUpdatePlanning={onUpdatePlanning}
+          events={[]}
+          totalMembers={3}
+        />
+      </BrowserRouter>
+    );
+
+    // Semaine 40 (1-4 oct.) est totalement passée -> désactivée
+    const week40Btn = screen.getByTestId('planning-week-40');
+    expect(week40Btn).toBeDisabled();
+
+    // Semaine 41 (5-11 oct.) est partiellement passée -> seuls 8, 9, 10, 11 oct. sont remplis
+    const week41Btn = screen.getByTestId('planning-week-41');
+    expect(week41Btn).not.toBeDisabled();
+
+    fireEvent.click(week41Btn);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(onUpdatePlanning).toHaveBeenCalledTimes(1);
+    const payload = onUpdatePlanning.mock.calls[0][1];
+    expect(payload['2026-10-05']).toBeUndefined();
+    expect(payload['2026-10-06']).toBeUndefined();
+    expect(payload['2026-10-07']).toBeUndefined();
+    ['2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11'].forEach((d) => {
+      expect(payload[d]).toEqual({
+        morning: 'available',
+        afternoon: 'available',
+        evening: 'available',
+      });
+    });
+  });
+
+  it('preserves weekday column bulk toggle (e.g. all Tuesdays of the month)', async () => {
+    const onUpdatePlanning = vi.fn().mockResolvedValue(true);
+
+    render(
+      <BrowserRouter>
+        <GroupPlanningTab
+          groupId="grp-test"
+          currentUserId="user-me"
+          plannings={[]}
+          onUpdatePlanning={onUpdatePlanning}
+          events={[]}
+          totalMembers={3}
+        />
+      </BrowserRouter>
+    );
+
+    const tuesdayHeader = screen.getByRole('button', { name: /Basculer tous les Mar de ce mois/i });
+    fireEvent.click(tuesdayHeader);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    expect(onUpdatePlanning).toHaveBeenCalledTimes(1);
+    const payload = onUpdatePlanning.mock.calls[0][1];
+    ['2026-10-06', '2026-10-13', '2026-10-20', '2026-10-27'].forEach((d) => {
+      expect(payload[d]).toEqual({
+        morning: 'available',
+        afternoon: 'available',
+        evening: 'available',
+      });
+    });
   });
 });
